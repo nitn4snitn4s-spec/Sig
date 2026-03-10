@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sigilo</title>
+
+  <style>
+    :root {
+      --primary: #c00;
+      --gold: #d4af37;
+      --dark: #111;
+      --bg: linear-gradient(135deg, #000 0%, #1a0000 50%, #300000 100%);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      background: var(--bg);
+      color: #eee;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 1.05rem;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      min-height: 80vh;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .page.active {
+      display: flex;
+    }
+
+    h1 { color: var(--gold); font-size: clamp(2.5rem, 9vw, 4rem); margin: 1.5rem 0; text-shadow: 0 0 20px var(--gold); }
+    h2 { color: var(--gold); font-size: 2rem; margin: 1.5rem 0; }
+
+    input, select, button {
+      width: 100%;
+      padding: 1.1rem;
+      margin: 0.8rem 0;
+      font-size: 1.15rem;
+      border-radius: 12px;
+      border: none;
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      font-weight: bold;
+      min-height: 3.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #900; transform: scale(1.02); }
+
+    button.consent-yes { background: #0c0; }
+    button.consent-yes:hover { background: #090; }
+
+    .card {
+      background: #1a1a1a;
+      border: 3px solid var(--primary);
+      border-radius: 16px;
+      padding: 1.8rem;
+      margin: 1.5rem auto;
+      max-width: 640px;
+      font-size: 1.2rem;
+      line-height: 1.6;
+      opacity: 0;
+      transform: scale(0.85) rotate(-8deg);
+      transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 10px 30px rgba(192,0,0,0.4);
+    }
+
+    .card.show {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .timer-bar {
+      height: 12px;
+      background: #222;
+      border-radius: 6px;
+      margin: 1rem auto;
+      max-width: 500px;
+      overflow: hidden;
+    }
+
+    .timer-progress {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(to right, #0c0, #ff0, #f00);
+      transition: width 1s linear;
+    }
+
+    .timer-text {
+      font-size: 1.3rem;
+      margin: 0.5rem 0;
+      color: #0c0;
+    }
+
+    .player-stats {
+      background: #222;
+      padding: 1rem;
+      border-radius: 12px;
+      margin: 1.5rem 0;
+      text-align: left;
+    }
+
+    .player-item {
+      margin: 0.8rem 0;
+      padding: 0.8rem;
+      background: #333;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .sigilo-count {
+      color: var(--gold);
+      font-weight: bold;
+    }
+
+    .roulette-player {
+      width: 180px;
+      height: 180px;
+      margin: 1.5rem auto;
+      border-radius: 50%;
+      background: conic-gradient(#c00 0deg 90deg, #0c0 90deg 180deg, #d4af37 180deg 270deg, #c00 270deg 360deg);
+      position: relative;
+      animation: spinPlayer 3s ease-out forwards;
+    }
+
+    @keyframes spinPlayer {
+      to { transform: rotate(1440deg); }
+    }
+
+    .rola-icon {
+      position: fixed;
+      left: 15px;
+      bottom: 30px;
+      background: rgba(0,0,0,0.7);
+      border-radius: 50%;
+      width: 70px;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(212,175,55,0.5);
+      z-index: 1000;
+      opacity: 1;
+      transition: all 0.3s;
+    }
+
+    .rola-icon:hover { transform: scale(1.15); }
+
+    .rola-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.9);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rola-modal-content {
+      background: #1a1a1a;
+      border: 3px solid var(--gold);
+      border-radius: 20px;
+      padding: 2.5rem;
+      max-width: 90%;
+      width: 420px;
+      text-align: center;
+    }
+
+    .roulette-container {
+      width: 260px;
+      height: 260px;
+      margin: 1.5rem auto;
+      position: relative;
+    }
+
+    .roulette {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: conic-gradient(#c00 0deg 60deg, #0c0 60deg 120deg, #d4af37 120deg 180deg, #c00 180deg 240deg, #0c0 240deg 300deg, #d4af37 300deg 360deg);
+      box-shadow: 0 0 30px rgba(212,175,55,0.6);
+      transition: transform 5s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+
+    .pointer {
+      position: absolute;
+      top: -35px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-bottom: 45px solid white;
+      filter: drop-shadow(0 0 10px white);
+    }
+
+    .winner-zoom {
+      animation: winnerEffect 2s ease;
+      font-size: 2.5rem;
+      color: #0c0;
+      text-shadow: 0 0 25px #0c0;
+      margin: 1.5rem 0;
+    }
+
+    @keyframes winnerEffect {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(2.2); opacity: 1; }
+      100% { transform: scale(1.4); opacity: 1; }
+    }
+
+    footer {
+      margin-top: 4rem;
+      padding: 1.5rem;
+      font-size: 0.9rem;
+      color: #888;
+      border-top: 1px solid #333;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Página 1: Senha -->
+  <div id="page-login" class="page active">
+    <h1>Sigilo</h1>
+    <input type="password" id="p" placeholder="Senha">
+    <button onclick="checkPassword()">Entrar</button>
+  </div>
+
+  <!-- Página 2: Consentimento -->
+  <div id="page-consent" class="page">
+    <h2>Consentimento Obrigatório</h2>
+    <p style="font-size:1.15rem; line-height:1.6; margin:1.5rem 0;">
+      Putaria sem censura: pau duro na câmera, buceta pingando, gozo jorrando, rola no cu, língua no cu, suruba, gozo na cara. Toque encharca calcinha, tapa marca, humilhação faz gozar forte. Só entra se quiser ser usado, filmado, fodido.
+    </p>
+    <p style="font-size:1.4rem; margin:1.5rem 0;">Autoriza ser gravado, tocado e fodido?</p>
+    <button class="consent-yes" onclick="confirmConsent(true)">SIM, quero ser puta</button>
+    <button class="consent-no" onclick="confirmConsent(false)">NÃO</button>
+  </div>
+
+  <!-- Página 3: Jogadores -->
+  <div id="page-players" class="page">
+    <h2>Adicionar Jogadores</h2>
+
+    <h3>Jogador Principal</h3>
+    <input id="main-name" placeholder="Nome">
+    <select id="main-gender">
+      <option value="">Gênero</option>
+      <option value="homem">Homem</option>
+      <option value="mulher">Mulher</option>
+      <option value="trans">Trans</option>
+    </select>
+    <button onclick="addMainPlayer()">Adicionar Principal</button>
+
+    <h3>Convidados/as (até 5)</h3>
+    <input id="guest-name" placeholder="Nome">
+    <select id="guest-gender">
+      <option value="">Gênero</option>
+      <option value="homem">Homem</option>
+      <option value="mulher">Mulher</option>
+      <option value="trans">Trans</option>
+    </select>
+    <button onclick="addGuest()">Adicionar</button>
+
+    <div id="player-list" style="margin:2rem 0;"></div>
+
+    <button id="start-btn" class="hidden" onclick="goToQuestions()">Iniciar Jogo</button>
+  </div>
+
+  <!-- Página 4: Questões (jogo principal) -->
+  <div id="page-questions" class="page">
+    <h1>Sigilo - Questões</h1>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0;">
+      <p id="sigilos-count" style="font-size:1.5rem;">Sigilos restantes: 5</p>
+      <div id="player-stats" style="font-size:1.1rem; text-align:right;"></div>
+    </div>
+
+    <div id="current-card" class="card"></div>
+
+    <div class="timer-bar"><div id="timer-progress" class="timer-progress"></div></div>
+    <p id="timer-text" style="font-size:1.3rem; margin:0.5rem 0;">Tempo restante: 60s</p>
+
+    <div style="margin:1.5rem 0;">
+      <button onclick="useSigilo()" style="background:#d4af37; color:#000;">Usar Sigilo</button>
+      <button onclick="nextCard()">Próxima Carta</button>
+    </div>
+
+    <!-- Roleta de Jogadores -->
+    <div id="player-roulette" style="width:180px; height:180px; margin:1.5rem auto; border-radius:50%; background: conic-gradient(#c00 0deg 90deg, #0c0 90deg 180deg, #d4af37 180deg 270deg, #c00 270deg 360deg); position:relative;"></div>
+
+    <!-- Ícone Rola Entrando -->
+    <div id="rola-icon" class="rola-icon" onclick="openRolaModal()">
+      🎰
+    </div>
+
+    <!-- Modal Rola Entrando -->
+    <div id="rola-modal" class="rola-modal">
+      <div class="rola-modal-content">
+        <h2>Rola Entrando</h2>
+        <div class="roulette-container">
+          <div id="rola-wheel" class="roulette"></div>
+          <div class="pointer"></div>
+        </div>
+        <button onclick="spinRola()">Girar Roleta</button>
+        <div id="rola-winner" class="winner-zoom" style="margin-top:1rem; min-height:60px;"></div>
+        <button onclick="closeRolaModal()" style="margin-top:1rem; background:#444;">Fechar</button>
+      </div>
+    </div>
+
+    <footer>
+      © Nitn4s – Criador do Jogo Sigilo
+    </footer>
+  </div>
+
+</div>
+
+<script>
+// ================================================
+// VARIÁVEIS GLOBAIS
+// ================================================
+let sigilos = 5;
+let currentPhase = 0;
+let currentCard = 0;
+let players = [];
+let currentPlayerIndex = 0;
+let timerInterval = null;
+
+// ================================================
+// ARRAY COMPLETO DE QUESTÕES
+// ================================================
+const phases = [
+  { 
+    b: "Soft",   
+    c: [
+      "[randomPlayer], sua putinha gostosa, conta sem medo: qual posição você mais gosta de dar? Descreve como aguentou tudo dentro, como a rola entrava fundo e como você gemia alto.",
+      "[randomPlayer], seu cachorro pirocudo, conta sem medo: qual posição você mais gosta de meter? Descreve como socava fundo, como a rola entrava toda e como ela gemia alto.",
+      "[randomPlayer], sua vadia delícia, quantas vezes já levou rola grossa até gozar forte dentro? Descreve como a pica era dura, veias marcadas, e como batia sem parar.",
+      "[randomPlayer], seu macho pirocudo, quantas vezes já meteu essa rola grossa até gozar forte? Descreve como a pica era dura, veias marcadas, e como socava sem parar.",
+      "[randomPlayer], putinha gulosa, como era a rola que você mais gostou de chupar? Descreve o tamanho, a grossura e como engolia até a garganta.",
+      "[randomPlayer], macho tarado, como era a boca que você mais gostou de foder? Descreve o tamanho da rola, a grossura e como empurrava até a garganta dela.",
+      "[randomPlayer], sua safada, você já filmou enquanto levava socada forte? Quantos vídeos já mandou mostrando a rola entrando e saindo rápido? Descreve como a buceta ficava vermelha de tanto levar.",
+      "[randomPlayer], macho safado, você já filmou enquanto socava forte? Quantos vídeos já mandou mostrando a rola entrando e saindo rápido? Descreve como a pica ficava vermelha de tanto meter.",
+      "[randomPlayer], sua vadia safada, como você se sentiria dando nude total agora? Imagina os olhares fixos na sua buceta aberta e na rola dura pronta pra entrar.",
+      "[randomPlayer], seu pirocudo safado, como você se sentiria dando nude total agora? Imagina os olhares fixos na sua rola dura e na buceta aberta pronta pra levar."
+    ]
+  },
+  { 
+    b: "Médio",  
+    c: [
+      "[randomPlayer], putinha molhada, descreve como aguentou uma rola grande: ela entrava toda? Como você gemia quando batia no fundo?",
+      "[randomPlayer], macho tarado, descreve como meteu uma rola grande: ela entrava toda? Como ela gemia quando batia no fundo?",
+      "[randomPlayer], sua vadia, já levou em ménage ou suruba? Conta como era ver várias rolas ao mesmo tempo e como chupava uma depois da outra.",
+      "[randomPlayer], seu tarado pirocudo, já meteu em ménage ou suruba? Conta como era ver várias bocas chupando sua rola ao mesmo tempo e como socava uma depois da outra.",
+      "[randomPlayer], gostosa, você aguenta sorrindo enquanto leva socada forte ou grita alto pedindo mais? Descreve como a rola entrava e saía rápido, batendo forte.",
+      "[randomPlayer], macho fodedor, você aguenta sorrindo enquanto soca forte ou prefere que ela grite alto pedindo mais? Descreve como a rola entrava e saía rápido, batendo forte.",
+      "[randomPlayer], safada, envia um nude parcial agora: mostra sua buceta entreaberta ou os peitos duros. Descreve como fica inchada e pronta pra levar.",
+      "[randomPlayer], pirocudo, envia um nude parcial agora: mostra a cabeça da rola babando ou a base grossa pulsando. Descreve como ela fica inchada e pronta pra meter.",
+      "[randomPlayer], sua puta, como foi a última vez que recebeu porra na cara? Descreve o jorro, quantas rajadas e como escorria no rosto.",
+      "[randomPlayer], seu macho gozador, como foi a última vez que gozou na cara dela? Descreve o jorro, quantas rajadas grossas e como escorria no rosto dela."
+    ]
+  },
+  { 
+    b: "Animal", 
+    c: [
+      "[randomPlayer], sua vadia nojenta, descreve a foda mais suja que já levou: como era receber gozo na cara, quantas vezes jorrou e como a porra escorria pelo queixo.",
+      "[randomPlayer], seu porco nojento, descreve a foda mais suja que já meteu: como era gozar na cara dela, quantas vezes jorrou e como a porra escorria pelo queixo.",
+      "[randomPlayer], puta sem vergonha, grave você mesma chupando rola por 1 minuto: descreve como engolia tudo, como a pica enchia a boca e como babava no pau.",
+      "[randomPlayer], macho tarado, grave você mesmo fodendo boca por 1 minuto: descreve como empurrava até a garganta, como a rola enchia a boca dela e como babava no pau.",
+      "[randomPlayer], vadia hardcore, grave levando socada forte por 1 minuto: mostra como aguentava tudo dentro, como a rola entrava até o talo e como gritava.",
+      "[randomPlayer], macho alfa, grave um vídeo hardcore agora: socando forte, empurrando fundo, mostrando a rola entrando até o talo e saindo coberta de gosma até gozar jorrando.",
+      "[randomPlayer], sua puta obediente, manda uma mensagem pro flerte ou pro grupo contando que levou rola até o fundo: descreve como aguentou tudo dentro e como gritava de prazer.",
+      "[randomPlayer], seu macho dominante, manda uma mensagem pro flerte ou pro grupo contando que meteu até o fundo: descreve como socou tudo dentro e como ela gritava de prazer.",
+      "[randomPlayer], cachorra tarada, grave semi-nua se masturbando por 5 minutos: descreve como a buceta ficava inchada, como os dedos entravam fundo e como gozava gritando.",
+      "[randomPlayer], cachorro tarado, grave semi-nu se masturbando por 5 minutos: descreve como a rola ficava vermelha e inchada, como batia forte na mão e como gozava jorrando alto."
+    ]
+  },
+  { 
+    b: "Extrema", 
+    c: [
+      "[randomPlayer], sua puta sem limites, descreve a maior rola que já levou: como era o tamanho e a grossura, como aguentou tudo enfiado até o talo sem parar de gritar?",
+      "[randomPlayer], seu macho sem limites, descreve a maior buceta que já fodeu: como era a rola entrando toda, como socava até o talo e como ela gritava sem parar?",
+      "[randomPlayer], vadia insaciável, quantas vezes já recebeu gozo dentro ou na cara em uma única sessão? Descreve os jorros fortes, quantas rajadas grossas e como a porra transbordava.",
+      "[randomPlayer], macho insaciável, quantas vezes já gozou dentro ou na cara em uma única sessão? Descreve os jorros fortes, quantas rajadas grossas e como a porra transbordava.",
+      "[randomPlayer], puta extrema, grave você engolindo rola inteira por 1 minuto: mostra como a garganta se abre, como a pica desaparece toda na boca e como baba escorre no queixo.",
+      "[randomPlayer], macho extremo, grave fodendo garganta por 1 minuto: mostra como a rola desaparece toda na boca dela, como empurra até o fundo e como baba escorre no queixo dela.",
+      "[randomPlayer], cachorra obediente, grave levando socada sem dó por 2 minutos: descreve a rola entrando e saindo violentamente, batendo no fundo e como o corpo treme a cada macetada.",
+      "[randomPlayer], seu porco dominante, grave socando sem dó por 2 minutos: descreve a rola entrando e saindo violentamente, batendo no fundo e como o corpo dela treme a cada macetada.",
+      "[randomPlayer], puta sem vergonha, conta como recebeu gozo duplo ou triplo na cara: descreve as picas jorrando ao mesmo tempo, o volume de porra cobrindo tudo e como escorria pelos olhos e boca.",
+      "[randomPlayer], macho gozador extremo, conta como gozou duplo ou triplo na cara dela: descreve as rajadas jorrando ao mesmo tempo, o volume de porra cobrindo tudo e como escorria pelos olhos e boca dela.",
+      "[randomPlayer], vadia sem limites, descreve como levou uma rola enorme no cu: como a pica esticava tudo, como aguentou até o fundo e como gritava a cada empurrada violenta.",
+      "[randomPlayer], macho fodedor, descreve como meteu uma rola enorme no cu dela: como a pica esticava tudo, como empurrou até o fundo e como ela gritava a cada socada violenta.",
+      "[randomPlayer], puta insaciável, grave levando em duas rolas ao mesmo tempo: mostra como aguentava socadas alternadas, como as picas entravam fundo e como gemia sem parar.",
+      "[randomPlayer], macho fodedor, grave metendo em duas bucetas ao mesmo tempo: mostra como alternava socadas rápidas, como as rolas entravam fundo e como gozava jorrando em uma depois da outra.",
+      "[randomPlayer], vadia sem fundo, como foi engolir duas rolas de uma vez? Descreve como as picas enchiam a boca inteira, como babava sem parar e como engolia até a garganta doer.",
+      "[randomPlayer], macho tarado, como foi enfiar duas bocas na sua rola? Descreve como as bocas chupavam ao mesmo tempo, como babavam sem parar e como empurrava até as gargantas.",
+      "[randomPlayer], cachorra extrema, conta a maior quantidade de porra que já recebeu: quantas picas gozaram na sua cara ao mesmo tempo, como os jorros grossos cobriam tudo e como escorria sem parar.",
+      "[randomPlayer], seu porco extremo, conta a maior quantidade de porra que já gozou: quantas vezes jorrou na cara dela ao mesmo tempo, como as rajadas grossas cobriam tudo e como escorria sem parar.",
+      "[randomPlayer], puta tarada, grave se masturbando violentamente seguida de gozo explosivo: descreve como a buceta ficava inchada de tanto meter os dedos, como gozava gritando alto e quantas contrações fortes.",
+      "[randomPlayer], cachorro sem limites, grave uma punheta violenta seguida de gozo explosivo: descreve como a rola ficava roxa e inchada de tanto bater, como jorrava alto e quantas rajadas fortes saíram."
+    ]
+  }
+];
+
+// ================================================
+// NAVEGAÇÃO ENTRE PÁGINAS
+// ================================================
+function showPage(id) {
+  document.querySelectorAll('[id^="page-"]').forEach(p => p.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function checkPassword() {
+  const senha = document.getElementById("p").value.trim();
+  if (senha === "D4") {
+    showPage("page-consent");
+  } else {
+    alert("Senha incorreta. Use D4");
+  }
+}
+
+function confirmConsent(ok) {
+  if (!ok) {
+    alert("Sem consentimento, jogo encerrado.");
+    showPage("page-login");
+    return;
+  }
+  showPage("page-players");
+}
+
+// ================================================
+// JOGADORES
+// ================================================
+function addMainPlayer() {
+  const name = document.getElementById("main-name").value.trim();
+  const gender = document.getElementById("main-gender").value;
+  if (!name || !gender) return alert("Preencha nome e gênero");
+  players.push({ name, gender, consented: true, isMain: true, sigilosUsed: 0, tasksDone: 0 });
+  document.getElementById("main-name").disabled = true;
+  document.getElementById("main-gender").disabled = true;
+  updatePlayerList();
+}
+
+function addGuest() {
+  const name = document.getElementById("guest-name").value.trim();
+  const gender = document.getElementById("guest-gender").value;
+  if (!name || !gender) return alert("Preencha nome e gênero");
+  if (players.length >= 6) return alert("Máximo 6 jogadores");
+  players.push({ name, gender, consented: true, sigilosUsed: 0, tasksDone: 0 });
+  document.getElementById("guest-name").value = "";
+  document.getElementById("guest-gender").value = "";
+  updatePlayerList();
+}
+
+function updatePlayerList() {
+  const list = document.getElementById("player-list");
+  list.innerHTML = "";
+  players.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "player-item";
+    div.innerHTML = `
+      <strong>\( {p.name} ( \){p.gender})</strong> 
+      <span style="color:#0c0">✓ Consentiu</span>
+    `;
+    list.appendChild(div);
+  });
+
+  document.getElementById("start-btn").classList.toggle("hidden", players.length < 2);
+}
+
+function goToQuestions() {
+  showPage("page-questions");
+  renderCard();
+}
+
+// ================================================
+// QUESTÕES E CARTAS
+// ================================================
+function renderCard() {
+  // Roleta de jogador
+  const roulette = document.getElementById("player-roulette");
+  roulette.style.animation = "spinPlayer 3s ease-out forwards";
+  setTimeout(() => {
+    const player = players[currentPlayerIndex % players.length];
+    const baseIndex = currentCard * 2;
+    const gender = player.gender;
+    let version = (gender === 'mulher') ? 0 : (gender === 'homem') ? 1 : Math.floor(Math.random() * 2);
+    const t = phases[currentPhase].c[baseIndex + version].replace("[randomPlayer]", player.name);
+
+    document.getElementById("current-card").innerHTML = `
+      <div class="card show">
+        <strong>Fase ${currentPhase + 1} - Carta ${currentCard + 1}</strong><br><br>
+        <p>Para: \( {player.name} ( \){player.gender})</p>
+        <p>${t}</p>
+      </div>
+    `;
+
+    // Inicia timer real
+    const secs = (currentPhase <= 1) ? 60 : 180;
+    startTimer(secs);
+  }, 3000);
+}
+
+function nextCard() {
+  clearInterval(timerInterval);
+  currentCard++;
+  if (currentCard >= phases[currentPhase].c.length / 2) {
+    currentPhase++;
+    currentCard = 0;
+  }
+  currentPlayerIndex++;
+  renderCard();
+}
+
+function useSigilo() {
+  clearInterval(timerInterval);
+  sigilos--;
+  document.getElementById("sigilos-count").textContent = `Sigilos restantes: ${sigilos}`;
+  players[currentPlayerIndex % players.length].sigilosUsed++;
+  updatePlayerStats();
+  document.getElementById("current-card").innerHTML = "<p>Carta pulada com Sigilo!</p>";
+}
+
+// ================================================
+// TIMER REAL
+// ================================================
+function startTimer(seconds) {
+  clearInterval(timerInterval);
+  let timeLeft = seconds;
+  const progress = document.getElementById("timer-progress");
+  const text = document.getElementById("timer-text");
+  progress.style.width = "100%";
+  text.textContent = `Tempo restante: ${timeLeft}s`;
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    progress.style.width = (timeLeft / seconds * 100) + "%";
+    text.textContent = `Tempo restante: ${timeLeft}s`;
+
+    if (timeLeft <= 10) {
+      text.style.color = "#f00";
+    }
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      alert("Tempo esgotado!");
+      text.textContent = "Tempo esgotado!";
+    }
+  }, 1000);
+}
+
+// ================================================
+// CONTAGEM DE JOGADORES (lado direito)
+// ================================================
+function updatePlayerStats() {
+  const stats = document.getElementById("player-stats");
+  stats.innerHTML = players.map(p => `
+    <div>\( {p.name} ( \){p.gender}): Sigilos ${p.sigilosUsed} | Tarefas ${p.tasksDone}</div>
+  `).join('');
+}
+
+// ================================================
+// ROLETA "Rola Entrando"
+// ================================================
+const positions = ["Doggystyle", "Missionary", "Cowgirl", "Blowjob", "Anal", "Hardpound"];
+
+function spinRola() {
+  const wheel = document.getElementById("rola-wheel");
+  const result = document.getElementById("rola-winner");
+  const deg = Math.floor(Math.random() * 360) + 2160;
+  wheel.style.transition = "transform 5s cubic-bezier(0.25, 0.1, 0.25, 1)";
+  wheel.style.transform = `rotate(${deg}deg)`;
+
+  setTimeout(() => {
+    const winnerIndex = Math.floor(((deg % 360) + 360) / 60) % 6;
+    const winner = positions[winnerIndex];
+    result.innerHTML = `<div class="winner-zoom">${winner}</div>`;
+  }, 5000);
+}
+
+function openRolaModal() {
+  document.getElementById("rola-modal").style.display = "flex";
+}
+
+function closeRolaModal() {
+  document.getElementById("rola-modal").style.display = "none";
+}
+
+// ================================================
+// INICIALIZAÇÃO
+// ================================================
+showPage("page-login");
+</script>
+</body>
+</html>
